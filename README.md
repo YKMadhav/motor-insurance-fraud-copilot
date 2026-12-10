@@ -1,15 +1,15 @@
-# Motor Insurance AI Agent
+# Motor Insurance Fraud Copilot
 
-Agentic, fraud-aware motor insurance pricing and claims copilot. Streamlit front end backed by Google Gemini (gemini-2.5-flash) for natural-language explanations and Isolation Forest / Random Forest models for risk and fraud scoring.
+A Streamlit application for assessing motor-insurance claim fraud risk. It uses an Isolation Forest model to produce a fraud-risk index, then generates claim, coverage, premium, and review recommendations. An optional Gemini integration answers questions about a completed analysis.
 
 ## Setup
 
 ```bash
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 
-cp .env.example .env   # then paste your Gemini API key
+cp .env.example .env   # Optional: add a Gemini API key for the chat feature
 ```
 
 ## Run
@@ -18,14 +18,21 @@ cp .env.example .env   # then paste your Gemini API key
 streamlit run app.py
 ```
 
+The analysis interface runs without a Gemini key; only the chat copilot requires `GEMINI_API_KEY`.
+
+## Model and data artifacts
+
+The app loads its inference artifacts from `models/`. Those files, along with source datasets in `datasets/`, are intentionally ignored by Git because they can be large and may contain sensitive data. Restore the approved artifacts locally before using live inference; otherwise the app starts in demo mode.
+
+The local model artifacts were generated with different scikit-learn releases. Use the release that produced an artifact or retrain it in your environment before relying on live results; scikit-learn warns when a serialized model is opened with a different version.
+
 ## Project layout
 
 - `app.py` — Streamlit application entry point
-- `backend/` — inference, risk engine, orchestrator, fusion modules
-- `training/` — preprocessing and model training scripts
-- `models/` — trained model artifacts (gitignored; requires Git LFS for large `.pkl` files)
+- `backend/` — reusable Random Forest inference and risk-scoring modules
+- `training/` — preprocessing and Random Forest training scripts
+- `models/` — local trained-model artifacts (Git-ignored)
 - `datasets/` — raw data (gitignored)
 - `prompts/` — prompt templates
-- `tests/` — tests
 
-> **Note:** `models/` and `datasets/` are not committed. Re-train via `training/` or restore them locally. The `.env` file holds your `GEMINI_API_KEY` and is never committed.
+> **Note:** The Streamlit interface uses the root-level Isolation Forest artifacts. The reusable modules in `backend/` use the separate `fraud_oracle/` and `car_insurance/` Random Forest artifacts produced by the training scripts.

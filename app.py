@@ -2,18 +2,24 @@ import google.generativeai as genai
 from dotenv import load_dotenv
 
 import os
+from pathlib import Path
 
 # Load Gemini API
 load_dotenv()
 
-genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+gemini_model = None
 
-gemini_model = genai.GenerativeModel("gemini-2.5-flash")
+if GEMINI_API_KEY:
+    genai.configure(api_key=GEMINI_API_KEY)
+    gemini_model = genai.GenerativeModel("gemini-2.5-flash")
 
 import joblib
-import pickle
 import numpy as np
 import streamlit as st
+
+
+BASE_DIR = Path(__file__).resolve().parent
 
 # ── 1. Page Configuration ────────────────────────────────────────────────────
 st.set_page_config(
@@ -479,11 +485,11 @@ def load_all_models():
     """
 
     paths = {
-        "features": "models/feature_columns.pkl",
-        "encoders": "models/label_encoders.pkl",
-        "scaler": "models/scaler.pkl",
-        "model": "models/isolation_forest.pkl",
-        "normalization": "models/normalization.pkl",
+        "features": BASE_DIR / "models" / "feature_columns.pkl",
+        "encoders": BASE_DIR / "models" / "label_encoders.pkl",
+        "scaler": BASE_DIR / "models" / "scaler.pkl",
+        "model": BASE_DIR / "models" / "isolation_forest.pkl",
+        "normalization": BASE_DIR / "models" / "normalization.pkl",
     }
 
     # ------------------------------------------------------------------
@@ -559,7 +565,7 @@ def load_all_models():
     # ------------------------------------------------------------------
     if not all(os.path.exists(p) for p in paths.values()):
         st.warning("Model files not found. Running in Demo Mode.")
-        return mock_features, mock_encoders, None, None, {}
+        return mock_features, mock_encoders, None, None, {}, {}
 
     # ------------------------------------------------------------------
     # Load trained models
@@ -628,13 +634,7 @@ def load_all_models():
 
         st.error(f"Model loading failed:\n{e}")
 
-        return (
-            mock_features,
-            mock_encoders,
-            None,
-            None,
-            {},
-        )
+        return mock_features, mock_encoders, None, None, {}, {}
 
 
 # ------------------------------------------------------------------
@@ -1082,8 +1082,20 @@ with col_results:
             Politely inform them that they need to run the insurance analysis form on the left first before you can provide specific insights. Do not use emojis.
             """
 
-        response = gemini_model.generate_content(context)
-        answer = response.text
+        if gemini_model is None:
+            answer = (
+                "The AI copilot is unavailable because `GEMINI_API_KEY` is not configured. "
+                "You can still run the fraud-risk analysis and generate a report."
+            )
+        else:
+            try:
+                response = gemini_model.generate_content(context)
+                answer = response.text
+            except Exception:
+                answer = (
+                    "The AI copilot could not answer right now. Check the Gemini API key "
+                    "and network connection, then try again."
+                )
         
         st.session_state.chat_history.append(("assistant", answer))
         with st.chat_message("assistant"):

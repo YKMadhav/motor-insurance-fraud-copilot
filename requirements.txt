@@ -3,9 +3,6 @@ pandas
 numpy
 scikit-learn
 joblib
-matplotlib
-plotly
-shap
-xgboost
-openai
+google-generativeai
 python-dotenv
+imbalanced-learn
